@@ -33,11 +33,15 @@ jobs:
           CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_PACKAGE_luci-app-rtl9617c-pon=y
           CONFIG_PACKAGE_luci-app-rtl9617c-pe=y
+          CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2=y
+          CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2_WITH_DPI=y
           CONFIG
           make defconfig
           grep -Fx 'CONFIG_TARGET_rtl9617c_generic_DEVICE_youhua_pt1500_h01_2p5g=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-app-rtl9617c-pon=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-app-rtl9617c-pe=y' .config
+          grep -Fx 'CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2=y' .config
+          grep -Fx 'CONFIG_LUCI_LANG_zh_Hans=y' .config
       - name: Build firmware
         run: make -j"$(nproc)" || make -j1 V=s
       - name: Check firmware
@@ -46,6 +50,8 @@ jobs:
           manifest=$(find bin/targets/rtl9617c -name '*pt1500*h01*.manifest' -print -quit)
           grep -q '^luci-app-rtl9617c-pon ' "$manifest"
           grep -q '^luci-app-rtl9617c-pe ' "$manifest"
+          grep -q '^luci-app-rtl9617c-qos-v2 ' "$manifest"
+          grep -q '^luci-i18n-base-zh-cn ' "$manifest"
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
