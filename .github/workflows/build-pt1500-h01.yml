@@ -20,6 +20,7 @@ jobs:
         luci-app-rtl9617c-iptv-v2 luci-i18n-rtl9617c-iptv-v2-zh-cn
         luci-app-rtl9617c-qos-v2
         dnsmasq-full odhcpd-ipv6only odhcp6c kmod-nft-bridge
+        kmod-tcp-bbr openvpn-openssl luci-proto-openvpn
         conntrack tcpdump ethtool iperf3 htop ip-full curl mtr-nojson socat iftop
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +49,9 @@ jobs:
           CONFIG_PACKAGE_dnsmasq_full_dhcp=y
           # CONFIG_PACKAGE_dnsmasq_full_dhcpv6 is not set
           CONFIG_PACKAGE_dnsmasq_full_nftset=y
+
+          # 使用 OpenVPN 默认的内核数据通道卸载，接口和防火墙由用户按需配置。
+          CONFIG_OPENVPN_openssl_ENABLE_DCO=y
 
           CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_OMCPROXY=y
           CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_RTP2HTTPD=y
@@ -82,6 +86,7 @@ jobs:
           fi
           read -ra packages <<< "$H01_PACKAGES"
           packages+=(omcproxy rtp2httpd msd_lite udpxy kmod-rtl9617c-dpi kmod-rtl9617c-pe)
+          packages+=(kmod-tun kmod-ovpn-backports)
           awk '{print $1}' "$manifest" | sort -u > "$RUNNER_TEMP/h01-installed.txt"
           missing=$(comm -23 <(printf '%s\n' "${packages[@]}" | sort -u) "$RUNNER_TEMP/h01-installed.txt")
           if [[ -n "$missing" ]]; then
@@ -89,7 +94,9 @@ jobs:
             echo "$missing"
             exit 1
           fi
-          if grep -Ex 'dnsmasq|dnsmasq-dhcpv6|frpc|zerotier|kmod-wireguard|kmod-usb-net(-.*)?' "$RUNNER_TEMP/h01-installed.txt"; then
+          if grep -Ex -e 'dnsmasq|dnsmasq-dhcpv6|frpc|zerotier|kmod-wireguard|kmod-usb-net(-.*)?' \
+              -e 'kmod-sched-cake|ip6?tables(-nft|-legacy)?|ipset|luci-app-openvpn-server' \
+              "$RUNNER_TEMP/h01-installed.txt"; then
             echo "::error::H01 固件包含不需要的软件包"
             exit 1
           fi
